@@ -195,13 +195,35 @@ jobs:
       - name: Room for the build's peak memory
         run: |
           set -euo pipefail
-          avail_kb() { df --output=avail -k "$1" | tail -1; }
+          df -h /
+          # Free ~25 GB of unused preinstalled toolchains on the Ubuntu runner
+          # so swap + Rust + Gradle never exhaust the root partition.
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost \
+            /usr/local/aws-cli \
+            /usr/local/julia* || true
+          avail_kb() { df --output=avail -k "$1" | tail -1 | tr -d ' '; }
           dir=/
-          if [ -d /mnt ] && [ "$(avail_kb /mnt)" -gt $((24 * 1024 * 1024)) ]; then dir=/mnt; fi
-          sudo fallocate -l 12G "$dir/build.swap"
-          sudo chmod 600 "$dir/build.swap"
-          sudo mkswap "$dir/build.swap" >/dev/null
-          sudo swapon "$dir/build.swap"
+          if [ -d /mnt ] && [ "$(avail_kb /mnt)" -gt "$(avail_kb /)" ]; then dir=/mnt; fi
+          avail_gb=$(( $(avail_kb "$dir") / 1024 / 1024 ))
+          # Always keep at least 18 GB free for Rust target/ and Gradle.
+          swap_gb=$(( avail_gb - 18 ))
+          if [ "$swap_gb" -gt 8 ]; then swap_gb=8; fi
+          if [ "$swap_gb" -ge 2 ]; then
+            if sudo fallocate -l "${swap_gb}G" "$dir/build.swap" && \
+               sudo chmod 600 "$dir/build.swap" && \
+               sudo mkswap "$dir/build.swap" >/dev/null && \
+               sudo swapon "$dir/build.swap"; then
+              echo "Allocated ${swap_gb}G swap at $dir/build.swap"
+            else
+              sudo rm -f "$dir/build.swap"
+            fi
+          else
+            echo "Skipping extra swap (${avail_gb}G free on $dir; keeping space for build)"
+          fi
           free -h
           df -h / "$dir"
 
