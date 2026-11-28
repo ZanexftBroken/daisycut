@@ -130,6 +130,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
+      - name: Ensure scripts are executable
+        run: |
+          find scripts src/scripts .github -type f -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
+          chmod +x android-native/build-rust.sh android-native/gradlew 2>/dev/null || true
       - name: Read the version
         id: version
         run: |
@@ -399,6 +403,8 @@ jobs:
           sparse-checkout: |
             scripts/ci
             src/crates/concat-media/fixtures
+      - name: Ensure scripts are executable
+        run: chmod +x scripts/ci/*.sh 2>/dev/null || true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         timeout-minutes: 10
         with:
@@ -461,6 +467,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
+      - name: Ensure scripts are executable
+        run: find scripts src/scripts .github -type f -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
       - name: Read the version
         id: version
         run: |
@@ -569,6 +577,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
+      - name: Ensure scripts are executable
+        timeout-minutes: 1
+        run: find scripts src/scripts .github -type f -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
       - name: The pinned toolchain
         id: toolchain
         timeout-minutes: 1

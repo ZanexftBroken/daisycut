@@ -79,6 +79,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
+      - name: Ensure scripts are executable
+        run: find scripts src/scripts .github -type f -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
       # The toolchain src/rust-toolchain.toml pins, installed by name: every
       # cargo command below runs from src/, where the pin applies, so a
       # stable installed here would only be fetched and left.
@@ -325,6 +327,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
+      - name: Ensure scripts are executable
+        if: runner.os != 'Windows'
+        shell: bash
+        run: find scripts src/scripts .github -type f -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
       - name: The pinned toolchain
         id: toolchain
         shell: bash
@@ -460,6 +466,7 @@ jobs:
         working-directory: src
         shell: bash
         run: |
+          set -o pipefail
           status=0
           cargo nextest run --workspace --build-jobs 2 --profile ci \
             -E 'not test(=every_edit_still_exports) and not package(concat-corpus)' 2>&1 | tee nextest-workspace.log || status=$?
@@ -474,6 +481,7 @@ jobs:
         working-directory: src
         shell: bash
         run: |
+          set -o pipefail
           status=0
           cargo nextest run -p concat-media --build-jobs 2 --profile ci --no-capture \
             -E 'test(windows_encoder_is_measured)' 2>&1 | tee nextest-encoder.log || status=$?
@@ -489,6 +497,7 @@ jobs:
         working-directory: src
         shell: bash
         run: |
+          set -o pipefail
           status=0
           cargo nextest run --workspace --build-jobs 2 --profile ci \
             -E 'package(concat-corpus)' 2>&1 | tee nextest-corpus.log || status=$?
@@ -505,6 +514,7 @@ jobs:
         working-directory: src
         shell: bash
         run: |
+          set -o pipefail
           status=0
           cargo nextest run -p concat-host --test export --build-jobs 2 --profile ci --no-capture \
             -E 'test(=every_edit_still_exports)' 2>&1 | tee nextest-every-edit.log || status=$?
